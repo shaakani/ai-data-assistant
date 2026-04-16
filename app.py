@@ -61,14 +61,18 @@ def answer_query(df: pd.DataFrame, question: str) -> str:
         "Try asking about top categories by revenue, average order value by region, or ask for a summary."
     )
 
+
 def summarize_with_llm(raw_answer: str, user_question: str) -> str:
     api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
+
+    # Fallback if no API key
+    if not api_key or api_key == "your_api_key_here":
         return raw_answer
 
-    client = OpenAI(api_key=api_key)
+    try:
+        client = OpenAI(api_key=api_key)
 
-    prompt = f"""
+        prompt = f"""
 You are a data assistant.
 
 User question:
@@ -81,16 +85,20 @@ Write a concise business-friendly answer in 4 to 6 lines.
 Do not invent facts beyond the provided result.
 """
 
-    response = client.chat.completions.create(
-        model="gpt-4.1-mini",
-        messages=[
-            {"role": "system", "content": "You explain analytical results clearly and accurately."},
-            {"role": "user", "content": prompt},
-        ],
-        temperature=0.2,
-    )
+        response = client.chat.completions.create(
+            model="gpt-4.1-mini",
+            messages=[
+                {"role": "system", "content": "You explain analytical results clearly and accurately."},
+                {"role": "user", "content": prompt},
+            ],
+            temperature=0.2,
+        )
 
-    return response.choices[0].message.content.strip()
+        return response.choices[0].message.content.strip()
+
+    except Exception:
+        # Fallback if API fails (quota, network, etc.)
+        return raw_answer
 
 
 def main() -> None:
